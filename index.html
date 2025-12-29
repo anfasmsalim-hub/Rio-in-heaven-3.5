@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Rio in Heaven — Endless Runner</title>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(#87CEEB, #4682B4); 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif; 
+      touch-action: manipulation;
+    }
+    
+    .wrap { 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100%; 
+      width: 100%;
+      padding: 10px;
+      position: relative;
+    }
+    
+    canvas { 
+      background: transparent; 
+      border-radius: 16px; 
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15); 
+      touch-action: none;
+      max-width: 100%;
+      max-height: 100vh;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+    
+    .hud { 
+      position: fixed; 
+      top: 10px; 
+      left: 50%; 
+      transform: translateX(-50%); 
+      display: flex; 
+      gap: 15px; 
+      align-items: center; 
+      background: rgba(255,255,255,0.95); 
+      padding: 8px 16px; 
+      border-radius: 999px; 
+      backdrop-filter: blur(4px); 
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 10;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      pointer-events: none;
+    }
+    
+    /* Touch control area */
+    .touch-controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 40%;
+      z-index: 5;
+      background: transparent;
+      pointer-events: auto;
+    }
+    
+    /* Sound toggle button (hidden) */
+    .sound-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.95);
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      touch-action: manipulation;
+      display: none; /* Hidden since no sounds */
+    }
+    
+    /* New styles for the love message */
+    .love-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(8px);
+      max-width: 95%;
+      width: 95%;
+      max-height: 85vh;
+      overflow: hidden;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.2s;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .love-message.show {
+      opacity: 1;
+    }
+    
+    .love-message-content {
+      font-size: 15px;
+      color: #333;
+      text-align: left;
+      white-space: pre-line;
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 8px;
+      margin-bottom: 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    .love-message-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .love-message-content::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.05);
+      border-radius: 3px;
+    }
+    
+    .love-message-content::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.15);
+      border-radius: 3px;
+    }
+    
+    .message-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 15px;
+      flex-shrink: 0;
+    }
+    
+    .message-btn {
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: left;
+      position: relative;
+      padding-left: 50px;
+      touch-action: manipulation;
+    }
+    
+    .message-btn::before {
+      content: '';
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: bold;
+      font-size: 18px;
+    }
+    
+    .message-btn.optionA {
+      background: linear-gradient(135deg, #ff6b8b, #ff8e53);
+      color: white;
+    }
+    
+    .message-btn.optionA::before {
+      content: 'A)';
+    }
+    
+    .message-btn.optionB {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+    }
+    
+    .message-btn.optionB::before {
+      content: 'B)';
+    }
+    
+    .message-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+    
+    .girlfriend-question {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255,255, 0.98);
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(8px);
+      max-width: 90%;
+      width: 90%;
+      z-index: 1002;
+      opacity: 0;
+      transition: opacity 0.2s;
+      text-align: center;
+      pointer-events: auto;
+    }
+    
+    .girlfriend-question.show {
+      opacity: 1;
+    }
+    
+    .girlfriend-question h2 {
+      font-size: 20px;
+      margin-bottom: 20px;
+      color: #333;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.4;
+    }
+    
+    .girlfriend-options {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .girlfriend-btn {
+      padding: 16px 24px;
+      border-radius: 10px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      min-width: 80px;
+      touch-action: manipulation;
+      flex: 1;
+    }
+    
+    .girlfriend-btn.yes {
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      color: white;
+    }
+    
+    .girlfriend-btn.no {
+      background: linear-gradient(135deg, #f44336, #FF9800);
+      color: white;
+    }
+    
+    .girlfriend-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+    
+    .game-over-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(8px);
+      font-size: 20px;
+      font-weight: 700;
+      z-index: 1001;
+      opacity: 0;
+      transition: opacity 0.2s;
+      text-align: center;
+      max-width: 90%;
+      width: 90%;
+      pointer-events: auto;
+    }
+    
+    .game-over-message.show {
+      opacity: 1;
+    }
+    
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    
+    .overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    
+    /* GRAND CONFETTI STYLES */
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background-color: #f00;
+      top: -10px;
+      z-index: 1003;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    @keyframes confetti-fall {
+      0% {
+        top: -10px;
+        opacity: 1;
+        transform: translateX(0) rotate(0deg);
+      }
+      100% {
+        top: 100vh;
+        opacity: 0;
+        transform: translateX(calc(var(--sway) * 100px)) rotate(720deg);
+      }
+    }
+    
+    .confetti-heart {
+      position: fixed;
+      font-size: 24px;
+      color: #ff6b8b;
+      z-index: 1003;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 0 8px rgba(255, 107, 139, 0.7);
+    }
+    
+    @keyframes heart-float {
+      0% {
+        top: 100vh;
+        opacity: 1;
+        transform: translateY(0) rotate(0deg) scale(1);
+      }
+      100% {
+        top: -100px;
+        opacity: 0;
+        transform: translateY(-120vh) rotate(720deg) scale(1.5);
+      }
+    }
+    
+    /* Celebration text */
+    .celebration-text {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      font-weight: 800;
+      color: #ff6b8b;
+      z-index: 1004;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(255, 107, 139, 0.8);
+    }
+    
+    @keyframes text-pop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+    
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.95);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,.1);
+      z-index: 10;
+      font-size: 14px;
+      text-align: center;
+      max-width: 85%;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    
+    /* Mobile specific adjustments */
+    @media (max-width: 768px) {
+      canvas {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 60vh;
+      }
+      
+      .hud {
+        font-size: 13px;
+        padding: 6px 14px;
+        gap: 12px;
+      }
+      
+      .love-message-content {
+        font-size: 14px;
+      }
+      
+      .message-btn {
+        padding: 14px 16px;
+        font-size: 15px;
+        padding-left: 45px;
+      }
+      
+      .message-btn::before {
+        left: 12px;
+        font-size: 16px;
+      }
+      
+      .girlfriend-question h2 {
+        font-size: 18px;
+      }
+      
+      .girlfriend-btn {
+        padding: 14px 20px;
+        font-size: 16px;
+        min-width: 70px;
+      }
+      
+      .game-over-message {
+        font-size: 18px;
+        padding: 20px;
+      }
+      
+      .celebration-text {
+        font-size: 28px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .hud {
+        font-size: 12px;
+        padding: 5px 12px;
+        gap: 10px;
+      }
+      
+      .love-message {
+        padding: 16px;
+      }
+      
+      .message-btn {
+        padding: 12px 14px;
+        font-size: 14px;
+        padding-left: 40px;
+      }
+      
+      .message-btn::before {
+        left: 10px;
+        font-size: 15px;
+      }
+      
+      .girlfriend-question {
+        padding: 20px;
+      }
+      
+      .celebration-text {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="game" width="900" height="400" aria-label="Rio in Heaven game" role="img"></canvas>
+  </div>
+  
+  <!-- Touch control area -->
+  <div class="touch-controls" id="touchControls"></div>
+  
+  <!-- Sound toggle button (hidden) -->
+  <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">🔊</button>
+  
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <span>Score: <span id="score">0</span></span>
+    <span>Best: <span id="best">0</span></span>
+    <span>Tap to jump</span>
+  </div>
+  
+  <!-- New overlay for dimming background -->
+  <div class="overlay" id="overlay"></div>
+  
+  <!-- Love message popup -->
+  <div class="love-message" id="loveMessage">
+    <div class="love-message-content">
+      Ardra, 
+
+For the longest time, I thought love lived in butterflies, emotional highs, and anxious anticipation.
+You've made me realise it's so much more.
+
+Love is calm.
+Love is peace.
+Love is grounding.
+
+It's being yourself, becoming your best self, and growing side by side.
+
+You've carried this kind of love for me for years, without expecting anything in return. Now it's my turn to give it back. I want to spend every waking moment loving you the way you deserve, and learning to love you for exactly who you are, and who you'll become. I want to be there for you, with you, through every little moment from now on: cheering you on when you're winning, holding you close when you're struggling, listening when you need to pour your heart out, and sitting with you in silence when you don't.
+
+And if I ever do or say anything that hurts you,
+even a little, please tell me.
+I will listen.
+I will learn.
+I will change. 
+I'd unlearn the way I breathe if it meant you felt safer with me.
+
+I love you, Ardra. I really do.
+    </div>
+    <div class="message-options">
+      <button class="message-btn optionA" id="optionA">I love you, too.</button>
+      <button class="message-btn optionB" id="optionB">You should have clicked option 1 right when you saw it, why are you reading option 2 😔</button>
+    </div>
+  </div>
+  
+  <!-- Girlfriend question -->
+  <div class="girlfriend-question" id="girlfriendQuestion">
+    <h2>Ardra, will you be my girlfriend?</h2>
+    <div class="girlfriend-options">
+      <button class="girlfriend-btn yes" id="yesBtn">Yes</button>
+      <button class="girlfriend-btn no" id="noBtn">No</button>
+    </div>
+  </div>
+  
+  <!-- Game over message -->
+  <div class="game-over-message" id="gameOverMessage"></div>
+  
+<script>
+(() => {
+  // Performance optimization
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  
+  // Set up canvas - optimized for mobile
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  
+  // Optimize canvas size for mobile
+  const maxWidth = Math.min(window.innerWidth - 20, 900);
+  const maxHeight = Math.min(window.innerHeight * 0.5, 400);
+  canvas.width = maxWidth;
+  canvas.height = maxHeight;
+  
+  const W = canvas.width, H = canvas.height;
+  
+  // OPTIMIZED GAME SETTINGS FOR MOBILE
+  const BASE_SPEED = 4.5;           // Comfortable speed for mobile
+  const SPEED_STEP = 0.3;           // Gradual speed increase
+  let speed = BASE_SPEED;
+  
+  // OPTIMIZED PHYSICS FOR MOBILE
+  const GRAVITY = 0.4;              // Smooth falling
+  const JUMP_VELOCITY = -9.5;       // Good jump height
+  const COYOTE_MS = 320;            // Generous coyote time
+  
+  const HOLE_CHANCE = 0.3;
+  const HOLE_MIN = 70;
+  const HOLE_MAX = 120;
+  const CLOUD_MIN = 250;
+  const CLOUD_MAX = 500;
+  
+  // HALO SPAWNING - ONE AT A TIME
+  const HALO_SPAWN_EVERY = 40;      // Less frequent
+  const HALO_SPAWN_CHANCE = 0.7;    // Moderate chance
+  let lastHaloX = 0;
+  const MIN_HALO_DISTANCE = W * 0.6; // Ensure halos don't spawn too close
+  
+  // CAT POSITION
+  const TRACK_Y = H - 60;
+  const TRACK_H = 22;
+  
+  // Cat dimensions
+  const catWidth = 32;
+  const catHeight = 28;
+  
+  const cat = {
+    x: W * 0.15,  // Left side for visibility
+    y: TRACK_Y - catHeight,
+    w: catWidth,
+    h: catHeight,
+    vy: 0,
+    grounded: true,
+    lastGroundedAt: performance.now(),
+    spin: 0,
+    spinVel: 0
+  };
+
+  // Game state
+  let segments = [];
+  let halos = [];
+  let score = 0;
+  let best = +localStorage.getItem('rio_best') || 0;
+  let frame = 0;
+  let running = true;
+  let dying = false;
+  let deathStart = 0;
+  let messageShown = false;
+  
+  // Touch state
+  let isTouching = false;
+  let touchStartY = 0;
+  let lastJumpTime = 0;
+  const JUMP_COOLDOWN = 200; // ms between jumps
+  
+  // Celebration state
+  let celebrationActive = false;
+
+  // Get DOM elements
+  const loveMessage = document.getElementById('loveMessage');
+  const girlfriendQuestion = document.getElementById('girlfriendQuestion');
+  const gameOverMessage = document.getElementById('gameOverMessage');
+  const overlay = document.getElementById('overlay');
+  const optionABtn = document.getElementById('optionA');
+  const optionBBtn = document.getElementById('optionB');
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+  const scoreElement = document.getElementById('score');
+  const bestElement = document.getElementById('best');
+  const touchControls = document.getElementById('touchControls');
+
+  // OPTIMIZED EVENT HANDLING
+  function setupEventListeners() {
+    // Game controls - only on touch area when no popups
+    touchControls.addEventListener('touchstart', handleTouchStart, { passive: true });
+    touchControls.addEventListener('touchend', handleTouchEnd, { passive: true });
+    touchControls.addEventListener('touchmove', handleTouchMove, { passive: true });
+    
+    // Click for desktop testing
+    canvas.addEventListener('click', handleJump);
+    document.addEventListener('keydown', handleKey);
+    
+    // Popup buttons with proper touch handling
+    setupPopupButtons();
+    
+    // Prevent default touch behaviors
+    document.addEventListener('touchstart', preventDefaults, { passive: false });
+    document.addEventListener('touchmove', preventDefaults, { passive: false });
+    
+    // Allow scrolling in message content
+    loveMessage.querySelector('.love-message-content').addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+    });
+    
+    // Close love message by tapping overlay
+    overlay.addEventListener('click', () => {
+      if (loveMessage.classList.contains('show')) {
+        loveMessage.classList.remove('show');
+        overlay.classList.remove('show');
+        restart();
+      }
+    });
+  }
+  
+  function setupPopupButtons() {
+    // Simple button handlers with click and touch support
+    optionABtn.onclick = optionABtn.ontouchstart = (e) => {
+      if (e.cancelable) e.preventDefault();
+      if (loveMessage.classList.contains('show')) {
+        showGirlfriendQuestion();
+      }
+    };
+    
+    optionBBtn.onclick = optionBBtn.ontouchstart = (e) => {
+      if (e.cancelable) e.preventDefault();
+      if (loveMessage.classList.contains('show')) {
+        showGameOverMessage('Game over - Ardra lost');
+      }
+    };
+    
+    yesBtn.onclick = yesBtn.ontouchstart = (e) => {
+      if (e.cancelable) e.preventDefault();
+      if (girlfriendQuestion.classList.contains('show')) {
+        girlfriendQuestion.classList.remove('show');
+        overlay.classList.remove('show');
+        startGrandCelebration();
+        setTimeout(() => {
+          showGameOverMessage('Game over - Ardra won');
+        }, 5000);
+      }
+    };
+    
+    noBtn.onclick = noBtn.ontouchstart = (e) => {
+      if (e.cancelable) e.preventDefault();
+      if (girlfriendQuestion.classList.contains('show')) {
+        girlfriendQuestion.classList.remove('show');
+        overlay.classList.remove('show');
+        showGameOverMessage('Game over - Ardra lost');
+      }
+    };
+  }
+  
+  function preventDefaults(e) {
+    // Only prevent default if not interacting with popups
+    if (!e.target.closest('.love-message') && 
+        !e.target.closest('.girlfriend-question') &&
+        !e.target.closest('.game-over-message')) {
+      e.preventDefault();
+    }
+  }
+  
+  function handleTouchStart(e) {
+    if (popupVisible()) return;
+    isTouching = true;
+    touchStartY = e.touches[0].clientY;
+  }
+  
+  function handleTouchEnd(e) {
+    if (popupVisible() || !isTouching) return;
+    isTouching = false;
+    const now = Date.now();
+    if (now - lastJumpTime > JUMP_COOLDOWN) {
+      lastJumpTime = now;
+      handleJump();
+    }
+  }
+  
+  function handleTouchMove(e) {
+    if (popupVisible()) return;
+    // Prevent scrolling while playing
+    if (isTouching) {
+      e.preventDefault();
+    }
+  }
+  
+  function handleJump() {
+    if (popupVisible() || dying || !running) return;
+    
+    const now = performance.now();
+    const canJump = cat.grounded || (now - cat.lastGroundedAt) < COYOTE_MS;
+    if (!canJump) return;
+    
+    cat.vy = JUMP_VELOCITY;
+    cat.grounded = false;
+  }
+  
+  function handleKey(e) {
+    if (e.key === ' ' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      handleJump();
+    }
+    if (e.key === 'r' || e.key === 'R') restart();
+  }
+  
+  function popupVisible() {
+    return loveMessage.classList.contains('show') || 
+           girlfriendQuestion.classList.contains('show') || 
+           gameOverMessage.classList.contains('show');
+  }
+
+  // Show toast notification
+  function showToast(msg, ms=1200){
+    let toast = document.getElementById('toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'toast';
+      toast.className = 'toast';
+      document.body.appendChild(toast);
+    }
+    
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    clearTimeout(showToast.timeout);
+    showToast.timeout = setTimeout(() => {
+      toast.style.opacity = '0';
+    }, ms);
+  }
+
+  // Utility functions
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+  // OPTIMIZED GAME WORLD
+  function addSegment(type, w){
+    const x = segments.length ? (segments[segments.length-1].x + segments[segments.length-1].w) : 0;
+    segments.push({ type, x, w });
+  }
+  
+  function ensureSegments(){
+    let tail = segments.length ? segments[segments.length-1].x + segments[segments.length-1].w : 0;
+    if (!segments.length) addSegment('cloud', W + 200);
+    while (tail < W * 2){
+      const last = segments[segments.length-1];
+      const makeHole = (last.type === 'cloud') && Math.random() < HOLE_CHANCE;
+      if (makeHole){ 
+        const w = rand(HOLE_MIN, HOLE_MAX); 
+        addSegment('hole', w); 
+        tail += w; 
+      } else { 
+        const w = rand(CLOUD_MIN, CLOUD_MAX); 
+        addSegment('cloud', w); 
+        tail += w; 
+      }
+    }
+  }
+
+  function updateSegments(){
+    for (const s of segments) s.x -= speed;
+    while (segments.length && segments[0].x + segments[0].w < -50) segments.shift();
+    ensureSegments();
+  }
+
+  function segmentUnder(px){
+    for (const s of segments){ 
+      if (px >= s.x && px <= s.x + s.w) return s; 
+    }
+    return null;
+  }
+
+  function spawnHalo(){
+    // Only spawn if no halos on screen
+    if (halos.length > 0) return;
+    
+    // Ensure minimum distance from last halo
+    const minX = cat.x + MIN_HALO_DISTANCE;
+    const maxX = W * 0.9;
+    
+    if (maxX - minX < 50) return; // Not enough space
+    
+    let ahead = rand(minX, maxX);
+    const s = segmentUnder(ahead);
+    
+    if (!s || s.type !== 'cloud') return;
+    
+    // Place halo in middle of cloud
+    const safePosition = s.x + (s.w * 0.5);
+    
+    // Only spawn if far enough from last halo
+    if (Math.abs(safePosition - lastHaloX) < MIN_HALO_DISTANCE) return;
+    
+    halos.push({ 
+      x: safePosition, 
+      y: TRACK_Y - 45, 
+      r: 10,
+      taken: false
+    });
+    
+    lastHaloX = safePosition;
+  }
+  
+  function updateHalos(){
+    for (const h of halos) h.x -= speed;
+    halos = halos.filter(h => h.x > -40 && !h.taken);
+    
+    // Spawn halo with controlled frequency
+    if (frame % HALO_SPAWN_EVERY === 0 && Math.random() < HALO_SPAWN_CHANCE) {
+      spawnHalo();
+    }
+  }
+
+  function updateCat(){
+    if (dying || !running) return;
+    
+    cat.vy += GRAVITY;
+    cat.y += cat.vy;
+
+    // Ground collision
+    const footL = segmentUnder(cat.x + 6);
+    const footR = segmentUnder(cat.x + cat.w - 6);
+    const bothOnCloud = (footL && footL.type === 'cloud') && (footR && footR.type === 'cloud');
+    const atGroundY = (cat.y + cat.h) >= TRACK_Y && cat.vy >= 0;
+
+    // If stepping off the edge, die
+    if (!bothOnCloud && (cat.y + cat.h) > (TRACK_Y + 6)) {
+      die('edge');
+      return;
+    }
+
+    if (bothOnCloud && atGroundY){
+      cat.y = TRACK_Y - cat.h;
+      cat.vy = 0;
+      if (!cat.grounded){ 
+        cat.grounded = true; 
+        cat.lastGroundedAt = performance.now(); 
+      }
+    } else {
+      if (cat.grounded){ 
+        cat.grounded = false; 
+        cat.lastGroundedAt = performance.now(); 
+      }
+    }
+
+    // Collect halos
+    for (const h of halos){
+      if (!h.taken && rectCircleOverlap(cat.x, cat.y, cat.w, cat.h, h.x, h.y, h.r)){
+        h.taken = true; 
+        score++; 
+        updateHUD();
+        const level = Math.floor(score / 10);
+        const newSpeed = BASE_SPEED + level * SPEED_STEP;
+        if (newSpeed !== speed) { 
+          speed = newSpeed; 
+          showToast('Speed up!', 800);
+        }
+        
+        // Check if 10 halos collected
+        if (score === 10 && !messageShown) {
+          showLoveMessage();
+        } else if (score % 10 === 0 && score > 10) {
+          showToast(`${score} halos!`, 800);
+        }
+      }
+    }
+
+    // Fell below screen
+    if (cat.y > H + 50 && running){
+      die('hole');
+    }
+  }
+
+  function updateHUD(){
+    if (scoreElement) scoreElement.textContent = score;
+    if (bestElement) bestElement.textContent = best;
+    
+    if (score > best) {
+      best = score;
+      localStorage.setItem('rio_best', best);
+      if (bestElement) bestElement.textContent = best;
+    }
+  }
+
+  function rectCircleOverlap(rx, ry, rw, rh, cx, cy, cr){
+    const nx = clamp(cx, rx, rx+rw);
+    const ny = clamp(cy, ry, ry+rh);
+    const dx = cx - nx, dy = cy - ny;
+    return (dx*dx + dy*dy) <= cr*cr;
+  }
+
+  // OPTIMIZED DRAWING FUNCTIONS
+  function draw(){
+    // Clear with sky color directly (faster than clearRect)
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(0, 0, W, H);
+    
+    // Simple gradient for sky
+    const gradient = ctx.createLinearGradient(0, 0, 0, H);
+    gradient.addColorStop(0, '#87CEEB');
+    gradient.addColorStop(1, '#4682B4');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(W - 40, 30, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw track clouds
+    for (const s of segments){
+      if (s.type === 'cloud') drawCloudStrip(s.x, TRACK_Y, s.w, TRACK_H);
+    }
+
+    // Halos - simplified
+    for (const h of halos){ 
+      drawHalo(h.x, h.y, h.r);
+    }
+
+    // Cat
+    drawRio(cat.x, cat.y, cat.w, cat.h);
+  }
+
+  function drawCloudStrip(x, yTop, w, h){
+    ctx.fillStyle = '#ffffff';
+    
+    // Simple rounded top
+    ctx.beginPath();
+    ctx.roundRect(x, yTop, w, h, [15, 15, 0, 0]);
+    ctx.fill();
+    
+    // Bottom shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(x, yTop+h-3, w, 3);
+  }
+
+  function drawHalo(x, y, r){
+    ctx.save();
+    ctx.translate(x, y);
+    
+    // Glow
+    ctx.fillStyle = 'rgba(255, 213, 74, 0.3)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Main ring
+    ctx.strokeStyle = '#ffd54a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    // Sparkle effect
+    if (frame % 20 < 10) {
+      ctx.fillStyle = '#fff9c4';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    ctx.restore();
+  }
+
+  function drawRio(x, y, w, h){
+    ctx.save();
+    ctx.translate(x, y);
+    
+    if (dying){ 
+      ctx.translate(w/2, h/2); 
+      ctx.rotate(cat.spin||0); 
+      ctx.translate(-w/2, -h/2); 
+    }
+    
+    // Body
+    ctx.fillStyle = '#ff9c3a';
+    ctx.fillRect(0, 0, w, h);
+    
+    // Ears
+    ctx.fillStyle = '#ff9c3a';
+    ctx.beginPath();
+    ctx.moveTo(4, 0);
+    ctx.lineTo(10, -8);
+    ctx.lineTo(16, 0);
+    ctx.fill();
+    
+    // Face
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(4, 8, 10, 8);
+    
+    // Eyes
+    ctx.fillStyle = '#333';
+    ctx.fillRect(6, 10, 2, 2);
+    ctx.fillRect(10, 10, 2, 2);
+    
+    // Nose
+    ctx.fillRect(8, 13, 2, 2);
+    
+    // Legs with walking animation
+    const legOffset = Math.sin(frame * 0.1) * 2;
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(2, h-3, 4, 3);
+    ctx.fillRect(w-6, h-3+legOffset, 4, 3);
+    
+    // Tail
+    ctx.fillRect(-3, h*0.4, 5, 3);
+    
+    ctx.restore();
+  }
+
+  // Popup functions
+  function showLoveMessage() {
+    if (messageShown) return;
+    messageShown = true;
+    running = false;
+    loveMessage.classList.add('show');
+    overlay.classList.add('show');
+  }
+
+  function showGirlfriendQuestion() {
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.add('show');
+  }
+
+  function showGameOverMessage(message) {
+    gameOverMessage.textContent = message;
+    gameOverMessage.classList.add('show');
+    overlay.classList.add('show');
+    
+    setTimeout(() => {
+      gameOverMessage.classList.remove('show');
+      overlay.classList.remove('show');
+      celebrationActive = false;
+      restart();
+    }, 5000);
+  }
+
+  // OPTIMIZED CELEBRATION
+  function startGrandCelebration() {
+    celebrationActive = true;
+    
+    // Celebration text
+    const celebrationText = document.createElement('div');
+    celebrationText.className = 'celebration-text';
+    celebrationText.textContent = 'SHE SAID YES! 💖';
+    celebrationText.style.animation = 'text-pop 2s ease-out forwards';
+    document.body.appendChild(celebrationText);
+    
+    // Confetti
+    for (let i = 0; i < 150; i++) {
+      setTimeout(() => createConfettiParticle(), i * 10);
+    }
+    
+    // Hearts
+    for (let i = 0; i < 60; i++) {
+      setTimeout(() => createHeartParticle(), i * 50);
+    }
+    
+    setTimeout(() => {
+      if (celebrationText.parentNode) {
+        celebrationText.parentNode.removeChild(celebrationText);
+      }
+    }, 4000);
+  }
+
+  function createConfettiParticle() {
+    const colors = ['#ff6b8b', '#4facfe', '#ffd54a', '#4CAF50'];
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.left = Math.random() * 100 + 'vw';
+    confetti.style.width = (Math.random() * 8 + 6) + 'px';
+    confetti.style.height = (Math.random() * 8 + 6) + 'px';
+    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    confetti.style.setProperty('--sway', (Math.random() * 2 - 1).toFixed(2));
+    
+    const duration = Math.random() * 3 + 2;
+    confetti.style.animation = `confetti-fall ${duration}s ease-in forwards`;
+    
+    document.body.appendChild(confetti);
+    
+    setTimeout(() => {
+      if (confetti.parentNode) confetti.parentNode.removeChild(confetti);
+    }, duration * 1000);
+  }
+
+  function createHeartParticle() {
+    const heart = document.createElement('div');
+    heart.className = 'confetti-heart';
+    heart.innerHTML = '❤️';
+    heart.style.left = Math.random() * 100 + 'vw';
+    heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+    
+    const duration = Math.random() * 4 + 3;
+    heart.style.animation = `heart-float ${duration}s ease-in-out forwards`;
+    
+    document.body.appendChild(heart);
+    
+    setTimeout(() => {
+      if (heart.parentNode) heart.parentNode.removeChild(heart);
+    }, duration * 1000);
+  }
+
+  // Game control functions
+  function restart(){
+    segments = []; 
+    halos = []; 
+    ensureSegments();
+    score = 0; 
+    updateHUD();
+    cat.x = W * 0.15;
+    cat.y = TRACK_Y - cat.h; 
+    cat.vy = 0; 
+    cat.grounded = true; 
+    cat.lastGroundedAt = performance.now();
+    cat.spin = 0; 
+    cat.spinVel = 0;
+    running = true; 
+    dying = false; 
+    frame = 0; 
+    speed = BASE_SPEED;
+    messageShown = false;
+    celebrationActive = false;
+    lastHaloX = 0;
+    
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.remove('show');
+    gameOverMessage.classList.remove('show');
+    overlay.classList.remove('show');
+    
+    showToast('Tap to jump!', 1200);
+  }
+
+  function die(reason){
+    if (dying) return;
+    dying = true; 
+    running = false; 
+    deathStart = performance.now();
+    cat.vy = Math.max(2, cat.vy + 1.5);
+    cat.spin = 0; 
+    cat.spinVel = 0.2;
+    
+    setTimeout(() => { 
+      if (dying) restart(); 
+    }, 1000);
+  }
+
+  function updateDeath(){
+    cat.vy += GRAVITY;
+    cat.y += cat.vy;
+    cat.spin += cat.spinVel;
+    cat.spinVel *= 1.02;
+  }
+
+  // OPTIMIZED GAME LOOP
+  let lastTime = 0;
+  const targetFPS = 60;
+  
+  function tick(currentTime){
+    requestAnimationFrame(tick);
+    
+    const deltaTime = Math.min(currentTime - lastTime, 1000/30); // Cap at 30fps for mobile
+    lastTime = currentTime;
+    
+    // Update game state
+    frame++;
+    if (running){
+      updateSegments();
+      updateHalos();
+      updateCat();
+    } else if (dying){
+      updateDeath();
+    }
+    
+    // Draw at full speed for smoothness
+    draw();
+  }
+
+  // Initialize game
+  function init() {
+    ensureSegments();
+    updateHUD();
+    setupEventListeners();
+    
+    // Hide sound toggle
+    document.getElementById('soundToggle').style.display = 'none';
+    
+    showToast('Tap anywhere to jump!', 1500);
+    
+    // Start game loop
+    requestAnimationFrame(tick);
+  }
+  
+  // Start the game
+  init();
+  
+  // Handle window resize
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => {
+      const maxWidth = Math.min(window.innerWidth - 20, 900);
+      const maxHeight = Math.min(window.innerHeight * 0.5, 400);
+      canvas.width = maxWidth;
+      canvas.height = maxHeight;
+      
+      const TRACK_Y = canvas.height - 60;
+      cat.y = TRACK_Y - cat.h;
+    }, 250);
+  });
+  
+})();
+</script>
+</body>
+</html>
